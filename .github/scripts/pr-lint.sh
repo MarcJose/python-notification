@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
 #
 # Pull request checks, run by .github/workflows/pr-lint.yml as a required status check:
-#   - the PR title and every commit follow Conventional Commits
-#   - the branch name follows the naming convention
+#   - the PR title and every commit follow Conventional Commits, as tools/commit-subject.py
+#     and the commit-msg hook check them
+#   - the branch name follows the naming convention; every pull request goes into main
 #   - every commit is signed off (git commit -s)
 #
+# Runs in the checkout of the pull request, with tools/commit-subject.py from where this script is.
 # Inputs (environment): PR_TITLE, HEAD_REF, BASE_REF, BASE_SHA, HEAD_SHA
 set -euo pipefail
 
-BRANCH_PATTERN='^((feature|fix|hotfix|chore|docs|refactor|test|ci|build|perf)/[a-z0-9._-]+(/[a-z0-9._-]+)*|release/v?[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9a-z.-]+)?|dependabot/.+)$'
-COMMIT_PATTERN='^((feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([A-Za-z0-9._/-]+\))?!?: .+|Merge .+|Revert ".+")'
+subject=$(cd "$(dirname "$0")/../.." && pwd)/tools/commit-subject.py
+
+BRANCH_PATTERN='^((feature|fix|hotfix|chore|docs|refactor|test|ci|build|perf)/[a-z0-9._-]+(/[a-z0-9._-]+)*|release/[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z.-]+)?|dependabot/.+)$'
 
 errors=0
 error() { printf '::error::%s\n' "$*"; errors=$((errors + 1)); }
 pass()  { printf 'ok: %s\n' "$*"; }
 
-if [[ $PR_TITLE =~ $COMMIT_PATTERN ]]; then
+if "$subject" "$PR_TITLE"; then
   pass "PR title"
 else
-  error "The PR title must follow Conventional Commits, such as 'feat(api): add login'."
+  error "The PR title must follow Conventional Commits, as the merge or squash commit takes it."
 fi
 
 if [[ $HEAD_REF =~ $BRANCH_PATTERN ]]; then
@@ -27,18 +30,24 @@ else
   error "Branch name '$HEAD_REF' does not match the naming convention (for example feature/123-short-name, fix/…, release/1.2.0)."
 fi
 
-before=$errors
+if [[ $BASE_REF != main ]]; then
+  error "Pull requests go into main, not into '$BASE_REF'."
+fi
+
+if "$subject" --range "$BASE_SHA..$HEAD_SHA"; then
+  pass "commit messages"
+else
+  error "Commits must follow Conventional Commits; see the messages above."
+fi
+
+signed_off=$errors
 while read -r sha; do
   [[ -n $sha ]] || continue
-  subject=$(git log -1 --format=%s "$sha")
-  if [[ ! $subject =~ $COMMIT_PATTERN ]]; then
-    error "Commit ${sha:0:7} '$subject' does not follow Conventional Commits."
-  fi
   if [[ $(git log -1 --format=%an "$sha") != *"[bot]" ]] \
      && ! grep -q '^Signed-off-by: ' <<< "$(git log -1 --format=%B "$sha")"; then
     error "Commit ${sha:0:7} is not signed off (git commit -s)."
   fi
 done < <(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
-if ((errors == before)); then pass "commit messages and sign-off"; fi
+if ((errors == signed_off)); then pass "sign-off"; fi
 
 exit $((errors > 0))

@@ -1,6 +1,6 @@
 # Checks the title, the branch and the commits of every pull request, with
 # .github/scripts/pr-lint.sh. The job name "pr-lint" is a required status check in the
-# ruleset. The title becomes the commit when a pull request is squashed.
+# ruleset of main. The title becomes the commit when a pull request is squashed.
 name: pr-lint
 
 on:
@@ -31,7 +31,9 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            tools
           persist-credentials: false
       - name: Check PR title, branch name and commits
         env:
@@ -41,9 +43,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          script=.base/.github/scripts/pr-lint.sh
-          if [[ ! -f $script ]]; then
-            echo "::notice::The target branch does not have the script yet, so the one of this pull request applies."
-            script=.github/scripts/pr-lint.sh
+          root=.base
+          if [[ ! -f $root/tools/commit-subject.py ]]; then
+            echo "::notice::The target branch does not have these checks yet, so those of this pull request apply."
+            root=.
           fi
-          bash "$script"
+          bash "$root/.github/scripts/pr-lint.sh"

@@ -1,0 +1,14 @@
+python-notification
+libnotify
+GitHub
+GitLab
+SPDX
+MIT
+API
+CLI
+CI
+README
+PNG
+Python
+url
+urls
