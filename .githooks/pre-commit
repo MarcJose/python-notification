@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Marc Jose <marc@hahn-jose.de>
+# SPDX-License-Identifier: MIT
+# Quick checks before every commit. Turned on with `git config core.hooksPath .githooks`
+# and skipped once with `git commit --no-verify`.
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+if [ -d .venv ]; then PATH="$PWD/.venv/bin:$PATH"; fi
+have() {
+    command -v "$1" > /dev/null || { echo "pre-commit: $1 is not installed, its check is skipped" >&2; false; }
+}
+if have gitleaks; then
+    gitleaks git --pre-commit --staged --no-banner --redact --verbose --log-level warn .
+fi
+if have ruff; then
+    ruff check --quiet
+    ruff format --check --quiet
+fi
+if have reuse; then reuse lint --lines; fi

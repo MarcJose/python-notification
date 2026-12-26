@@ -28,3 +28,17 @@ Thumbs.db
 *.log
 dist/
 build/
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.egg-info/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# --- Vale: the grammars that `vale sync` downloads ---
+/.vale/styles/config/grammars/
+/.vale/styles/.vale-config/

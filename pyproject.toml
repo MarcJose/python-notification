@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Marc Jose <marc@hahn-jose.de>
+# SPDX-License-Identifier: MIT
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "python-notification"
+version = "0.1.0"
+description = "Send desktop notifications using notify-send"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Marc Jose", email = "marc@hahn-jose.de" }]
+keywords = ["notification", "desktop", "notify-send", "libnotify"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/MarcJose/python-notification"
+Changelog = "https://github.com/MarcJose/python-notification/blob/main/CHANGELOG.md"
+
+[project.scripts]
+notification = "notification.main:main"
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pytest>=9.2", "pytest-cov>=7.1", "ruff>=0.17"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/notification", "/tests", "/CHANGELOG.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["notification"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "D", "E", "F", "I", "RUF", "S", "SIM", "UP", "W"]
+# subprocess never runs a shell, and notify-send comes from the PATH on purpose.
+ignore = ["S603", "S607"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103", "S101"]
+"tools/*" = ["D"]
+
+[tool.mypy]
+files = ["notification", "tests"]
+strict = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers"]
+
+[tool.coverage.run]
+branch = true
+source = ["notification"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ['if __name__ == "__main__":']
